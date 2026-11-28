@@ -504,6 +504,9 @@
   <div
     class="absolute inset-x-0 bottom-[44px] z-10 mx-auto w-full max-w-[382px]"
   >
+    {#if ratingError}
+      <p role="alert" class={errorText}>{ratingError}</p>
+    {/if}
     <form
       method="POST"
       action="?/rateWord"
@@ -530,9 +533,6 @@
         </button>
       {/each}
     </form>
-    {#if ratingError}
-      <p role="alert" class={errorText}>{ratingError}</p>
-    {/if}
   </div>
 </div>
 
