@@ -1,11 +1,16 @@
-import { DEFAULT_ART, type ArtImage } from "#lib/art.ts";
+import {
+  DEFAULT_ART,
+  toArtImage,
+  type ArtImage,
+  type RandomArtwork,
+} from "#lib/art.ts";
 import { addToast } from "#lib/toast.svelte.ts";
 
-type ArtStep = { image: ArtImage; next: string | null };
+const RANDOM_URL = "https://api.getdailyart.com/api/artworks/random";
 
 /**
- * The walk always starts on the built-in painting, then The Idyll, then a
- * random painting from there. Every visit starts over, so going back is instant.
+ * The walk starts on the built-in painting, then follows DailyArt's random
+ * artwork API. Every visit starts over, so going back is instant.
  */
 export const art = $state<{
   image: ArtImage;
@@ -17,7 +22,7 @@ export const art = $state<{
   hasPrevious: false,
 });
 
-const history: ArtStep[] = [];
+const history: ArtImage[] = [];
 let index = -1;
 /** Bumped by every visit, so a request from the last one cannot land here. */
 let generation = 0;
@@ -27,7 +32,7 @@ async function step(direction: 1 | -1) {
 
   if (target >= -1 && target < history.length) {
     index = target;
-    art.image = index === -1 ? DEFAULT_ART : history[index].image;
+    art.image = index === -1 ? DEFAULT_ART : history[index];
     art.hasPrevious = index > -1;
     return;
   }
@@ -35,33 +40,30 @@ async function step(direction: 1 | -1) {
   if (direction < 0 || art.loading) return;
 
   const from = index;
-  const fromNext = index >= 0 ? history[index].next : null;
-  const endpoint =
-    history.length === 0
-      ? "/api/art?start"
-      : fromNext
-        ? `/api/art?page=${encodeURIComponent(fromNext)}`
-        : "/api/art?start";
-
   const visit = generation;
   art.loading = true;
   try {
-    const response = await fetch(endpoint);
-    if (!response.ok) throw new Error(`/api/art answered ${response.status}`);
+    const response = await fetch(RANDOM_URL, {
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) throw new Error(`DailyArt answered ${response.status}`);
 
-    const stepResult = (await response.json()) as ArtStep;
+    const image = toArtImage((await response.json()) as RandomArtwork);
+    if (!image.mainImage || !image.title) {
+      throw new Error("DailyArt sent no painting");
+    }
     if (visit !== generation) return;
 
-    history.push(stepResult);
+    history.push(image);
 
     // The reader may have walked back while the request was in flight.
     if (index === from) {
       index = history.length - 1;
-      art.image = history[index].image;
-      art.hasPrevious = index > -1;
+      art.image = image;
+      art.hasPrevious = true;
     }
   } catch {
-    // Offline or the magazine is down: the painting on the wall stays put.
+    // Offline or the API is down: the painting on the wall stays put.
     if (visit === generation) {
       addToast({
         type: "error",

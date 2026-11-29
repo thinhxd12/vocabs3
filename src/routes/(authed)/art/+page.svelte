@@ -142,6 +142,11 @@
         <p class="mt-[8px] text-[14px] leading-[24px] text-slate-400">
           {art.image.attr}
         </p>
+        {#if art.image.meta}
+          <p class="mt-[2px] text-[12px] leading-[20px] text-slate-500">
+            {art.image.meta}
+          </p>
+        {/if}
       </header>
 
       <div class="flex items-center gap-[6px]">

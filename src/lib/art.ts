@@ -3,6 +3,7 @@ export type ArtImage = {
   shareDate: string;
   title: string;
   attr: string;
+  meta: string;
   authorImage: string;
   author: string;
   authorYears: string;
@@ -14,10 +15,11 @@ export const DEFAULT_ART: ArtImage = {
   mainImage: "/images/main-image.webp",
   shareDate: "01 July 2023",
   title: "The Red Buoy, Saint-Tropez",
-  attr: "Oil on canvas • 81 × 65 cm",
+  attr: "Oil on canvas • 81 × 65 cm • 1895",
+  meta: "Musée d'Orsay • Pointillism",
   authorImage: "/images/main-author.webp",
   author: "Paul Signac",
-  authorYears: "1895",
+  authorYears: "11 November 1863 - 15 August 1935",
   content: [
     "Hello July!",
     "Time for an artist who in my opinion, created one of the best images of Summer ... the French Pointillist, Paul Signac!",
@@ -27,3 +29,91 @@ export const DEFAULT_ART: ArtImage = {
     "P.S. Our sale is on! Save 20% on our Prints Collection and order a high-quality reproduction of the greatest masterpieces.",
   ],
 };
+
+/** The subset of https://api.getdailyart.com/api/artworks/random the page uses. */
+export type RandomArtwork = {
+  name: string;
+  image?: string;
+  imageObject?: { url?: string };
+  date?: string | null;
+  size?: string | null;
+  technique?: string | null;
+  publish_date?: string | null;
+  description?: string | null;
+  museum?: { name?: string } | null;
+  genre?: { name?: string } | null;
+  like_count?: number | null;
+  authors?: Array<{
+    name?: string;
+    image?: string;
+    imageObject?: { url?: string };
+    date_of_birth?: string | null;
+    date_of_death?: string | null;
+  }>;
+};
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** `2013-01-15T00:00:00.000000Z` → `15 January 2013`, like the magazine. */
+function formatShareDate(value: string | null | undefined): string {
+  if (!value) return "";
+  // Some payloads carry 6 fractional digits; keep the 3 every engine parses.
+  const date = new Date(value.replace(/(\.\d{3})\d+/, "$1"));
+  if (Number.isNaN(date.getTime())) return value;
+  return `${String(date.getUTCDate()).padStart(2, "0")} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** `April 6, 1849` → `6 April 1849`; unknown formats are left alone. */
+function formatLifeDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** The API sends markdown; the wall label renders plain text. */
+function plainText(value: string): string {
+  return value
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1");
+}
+
+export function toArtImage(artwork: RandomArtwork): ArtImage {
+  const author = artwork.authors?.[0];
+  const technique = artwork.technique?.trim() ?? "";
+  const life = [
+    formatLifeDate(author?.date_of_birth),
+    formatLifeDate(author?.date_of_death),
+  ].filter(Boolean);
+  return {
+    mainImage: artwork.imageObject?.url ?? artwork.image ?? "",
+    shareDate: formatShareDate(artwork.publish_date),
+    title: artwork.name,
+    attr: [
+      technique ? technique[0].toUpperCase() + technique.slice(1) : "",
+      artwork.size?.trim() ?? "",
+      artwork.date ?? "",
+    ]
+      .filter(Boolean)
+      .join(" • "),
+    meta: [
+      artwork.museum?.name,
+      artwork.genre?.name,
+      artwork.like_count != null
+        ? `${artwork.like_count.toLocaleString("en-US")} likes`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" • "),
+    authorImage: author?.imageObject?.url ?? author?.image ?? "",
+    author: author?.name ?? "",
+    authorYears: life.length ? `${life.join(" - ")}` : "",
+    content: (artwork.description ?? "")
+      .split(/\n{2,}/)
+      .map((paragraph) => plainText(paragraph).trim())
+      .filter(Boolean),
+  };
+}
