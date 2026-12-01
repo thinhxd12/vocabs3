@@ -1604,7 +1604,7 @@
   }
 
   .ribbonContent {
-    font-family: "Bookerly", serif;
+    font-family: "EB Garamond", serif;
     color: #fff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     user-select: none;
@@ -1805,9 +1805,10 @@
       inset 0 1px 2px rgba(0, 0, 0, 0.07),
       0 1px 0 rgba(255, 255, 255, 0.35);
     color: #1e1915;
-    font-family: "Bookerly", serif;
-    font-size: 13px;
-    line-height: 1.7;
+    font-family: "EB Garamond", serif;
+    font-size: 18px;
+    line-height: 1.5;
+    font-weight: 500;
     outline: none;
     caret-color: #1e1915;
     transition:

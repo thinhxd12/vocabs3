@@ -190,6 +190,58 @@
 	font-display: swap;
 }
 
+/*
+ * Static instances, not the variable files: Windows hints each static face,
+ * so 18px book text stays crisp instead of going soft at weight 500.
+ */
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-Regular.ttf') format('truetype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-Italic.ttf') format('truetype');
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-Medium.ttf') format('truetype');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-MediumItalic.ttf') format('truetype');
+	font-weight: 500;
+	font-style: italic;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-SemiBold.ttf') format('truetype');
+	font-weight: 600;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'EB Garamond';
+	src: url('./static/EBGaramond-Bold.ttf') format('truetype');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
 @font-face {
 	font-family: 'Galaxie Copernicus';
 	src: url('./copernicus/GalaxieCopernicus-Book.woff') format('woff');

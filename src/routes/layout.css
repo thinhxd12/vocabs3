@@ -57,9 +57,9 @@ button:focus:not(:focus-visible) {
  * measuring element that paginates them, so both must stay identical.
  */
 .highlightContent {
-  font-family: "Bookerly", Georgia, serif;
-  font-weight: 400;
-  font-size: 15px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: 18px;
   line-height: 1.5;
   color: #1e1915;
 }

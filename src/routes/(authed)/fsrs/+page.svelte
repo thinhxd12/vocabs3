@@ -394,7 +394,7 @@
                     class="no-scrollbar flex w-full flex-col gap-2 overflow-y-auto text-left"
                   >
                     {#each translations as item (item.partOfSpeech)}
-                      <div>
+                      <div class="font-sfpro">
                         <h3
                           class="indent-2 text-[15px] capitalize font-bold text-white italic"
                         >
