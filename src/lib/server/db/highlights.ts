@@ -154,6 +154,46 @@ export async function saveHighlight(input: {
 		.where(eq(highlights.id, input.id));
 }
 
+/**
+ * Creates or updates a highlight entered by hand: no Kindle location/type.
+ */
+export async function saveEntry(input: {
+	id?: string;
+	authors: string;
+	bookTile: string;
+	page: number;
+	dateOfCreation: string;
+	content: string;
+}): Promise<string> {
+	const authors = requireText(input.authors, 'authors', 20000);
+	const bookTile = requireText(input.bookTile, 'bookTile', 20000);
+	const dateOfCreation = requireString(input.dateOfCreation, 'dateOfCreation', 20000);
+	const content = requireText(input.content, 'content', 200000);
+	if (!Number.isInteger(input.page) || input.page < 0) throw new Error('page must be a non-negative integer');
+	if (input.id !== undefined) {
+		requireUuid(input.id);
+		await db
+			.update(highlights)
+			.set({ authors, bookTile, page: input.page, content: sanitizeHighlightHtml(content) })
+			.where(eq(highlights.id, input.id));
+		return input.id;
+	}
+	const id = uuidv7();
+	await db.insert(highlights).values({
+		id,
+		authors,
+		bookTile,
+		page: input.page,
+		location: '0',
+		dateOfCreation,
+		content: sanitizeHighlightHtml(content),
+		type: 'HIGHLIGHT',
+		like: 0,
+		note: ''
+	});
+	return id;
+}
+
 export async function insertHighlights(
 	rows: Array<{
 		authors: string;

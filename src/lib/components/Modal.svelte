@@ -41,6 +41,6 @@
 
 <style>
 	dialog::backdrop {
-		background: rgb(0 0 0 / 0.3);
+		background: rgb(0 0 0 / 0.6);
 	}
 </style>

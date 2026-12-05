@@ -25,6 +25,7 @@
   import { paginate } from "#lib/paginate.ts";
   import IconBookmarkSimple from "~icons/ph/bookmark-simple";
   import IconCheck from "~icons/ph/check";
+  import FileImportOutlineIcon from "~icons/mdi/file-import-outline";
   import IconX from "~icons/ph/x";
   import MaterialSymbolsTranslateRounded from "~icons/material-symbols/translate-rounded";
   import MaterialSymbolsContentCopyOutlineRounded from "~icons/material-symbols/content-copy-outline-rounded";
@@ -39,7 +40,7 @@
   const RATIO = 1.61803398875;
 
   const PANEL =
-    "mt-9 light flex min-h-0 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[2px] text-[#11130f] shadow-2xl ring-1 ring-black/15";
+    "mt-9 flex min-h-0 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[2px] bg-[#fbf9f5] text-[#11130f] shadow-2xl ring-1 ring-black/15";
   const CLOSE =
     "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-white/70 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300";
   const FIELD =
@@ -80,6 +81,20 @@
   let isSubmitting = $state(false);
   let deleting = $state(false);
   let highlightEdit = $state<Highlight | null>(null);
+  let showCreate = $state(false);
+  let entryEdit = $state<Highlight | null>(null);
+  let entryDelete = $state<Highlight | null>(null);
+  let entryDraft = $state<{
+    authors: string;
+    bookTile: string;
+    page: number | undefined;
+    content: string;
+  }>({
+    authors: "",
+    bookTile: "",
+    page: undefined,
+    content: "",
+  });
   let noteContent = $state("");
   let noteBase = $state("");
   let showTranslated = $state(false);
@@ -94,7 +109,9 @@
   let resetTimeout: ReturnType<typeof setTimeout> | undefined;
   let measureEl: HTMLDivElement | undefined;
 
-  const modalOpen = $derived(showEdit || showInsert || showDelete);
+  const modalOpen = $derived(
+    showEdit || showInsert || showDelete || showCreate,
+  );
 
   /* The book keeps its golden-ratio proportions and shrinks to fit whichever
      side of the viewport runs out first. */
@@ -139,6 +156,37 @@
     return Number.isNaN(date.getTime())
       ? value
       : `${timeFormat.format(date)} ${dateFormat.format(date)}`;
+  }
+
+  /** Kindle's stamp, so hand-entered highlights read like imported ones. */
+  function kindleStamp(date: Date): string {
+    const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+    const day = date.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+    const time = date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    return `Added on ${weekday}, ${day} ${time}`;
+  }
+
+  /** Stored content is HTML; the entry form edits plain text. */
+  function htmlToPlain(html: string): string {
+    return html
+      .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?(?:p|cite)[^>]*>/gi, "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, "&")
+      .trim();
   }
 
   function ribbonFontSize(value: number) {
@@ -335,7 +383,7 @@
         await onSuccess(result.data, form);
         // Like and note return their new value; a reload would only re-sort the
         // whole highlights table for no benefit.
-        if (refresh) await invalidate('app:highlights');
+        if (refresh) await invalidate("app:highlights");
         afterRefresh?.();
       };
   }
@@ -375,6 +423,41 @@
     },
     applyCurrent,
   );
+
+  const entryDone: SubmitFunction = ({ formData }) => {
+    const editing = entryEdit;
+    formData.set(
+      "dateOfCreation",
+      editing?.dateOfCreation ?? kindleStamp(new Date()),
+    );
+    isSubmitting = true;
+    actionError = "";
+
+    return async ({ result, update }) => {
+      if (result.type !== "success") {
+        const payload = "data" in result ? result.data : undefined;
+        actionError =
+          typeof payload?.error === "string"
+            ? payload.error
+            : "Could not save that highlight.";
+        isSubmitting = false;
+        await update({ reset: false });
+        return;
+      }
+
+      actionError = "";
+      isSubmitting = false;
+      entryEdit = null;
+      entryDraft = {
+        authors: "",
+        bookTile: "",
+        page: undefined,
+        content: "",
+      };
+      await invalidate("app:highlights");
+      if (editing && editing.id === data.current?.id) applyCurrent();
+    };
+  };
 
   const likeDone = afterSuccess(
     (payload) => {
@@ -432,6 +515,7 @@
       deleting = false;
       if (deleteId) clearNoteDraft(deleteId);
       deleteId = null;
+      entryDelete = null;
       showDelete = false;
       animated = null;
     },
@@ -605,16 +689,43 @@
   }
 
   function deleteHighlight() {
-    if (!highlight) return;
-    deleteId = highlight.id;
+    const target = entryDelete ?? highlight;
+    if (!target) return;
+    deleteId = target.id;
     deleting = true;
-    submitWith(getForm("delete"), { id: highlight.id });
+    submitWith(getForm("delete"), { id: target.id });
   }
 
   // === Dialogs ===========================================================
   function openInsert() {
     isSubmitting = false;
     showInsert = true;
+  }
+
+  function openCreate() {
+    entryEdit = null;
+    entryDraft = { authors: "", bookTile: "", page: undefined, content: "" };
+    isSubmitting = false;
+    actionError = "";
+    showCreate = true;
+  }
+
+  function openEntryEdit(item: Highlight) {
+    entryEdit = item;
+    entryDraft = {
+      authors: item.authors,
+      bookTile: item.bookTile,
+      page: item.page,
+      content: htmlToPlain(item.content),
+    };
+    isSubmitting = false;
+    actionError = "";
+    showCreate = true;
+  }
+
+  function openDeleteFor(item: Highlight) {
+    entryDelete = item;
+    showDelete = true;
   }
 
   function openEdit() {
@@ -776,9 +887,9 @@
                       class="mt-1 mb-2 flex items-center justify-center gap-2"
                     >
                       <StarRating rating={Number(bookInfo.rating)} />
-                      <span class="book-meta text-[12px]"
-                        >{bookInfo.rating}</span
-                      >
+                      <span class="book-meta text-[12px]">
+                        {bookInfo.rating}
+                      </span>
                     </div>
                     <p class="book-meta">
                       {bookRatingCount.toLocaleString()} ratings
@@ -878,6 +989,16 @@
                   <button
                     type="button"
                     class="tool-btn"
+                    aria-label="Add a highlight"
+                    title="Add"
+                    onclick={openCreate}
+                  >
+                    <FileImportOutlineIcon class="size-4" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="tool-btn"
                     aria-label="Import Kindle highlights"
                     title="Import"
                     onclick={openInsert}
@@ -893,7 +1014,10 @@
                     class="tool-btn tool-btn-danger"
                     aria-label="Delete the highlight"
                     title="Delete"
-                    onclick={() => (showDelete = true)}
+                    onclick={() => {
+                      entryDelete = null;
+                      showDelete = true;
+                    }}
                   >
                     <MaterialSymbolsDeleteForeverOutlineRounded
                       class="size-4"
@@ -1030,13 +1154,22 @@
         <p class="max-w-[30ch] text-[11px] leading-relaxed text-slate-300">
           Import your Kindle clippings and they will be bound into a book here.
         </p>
-        <button
-          type="button"
-          onclick={openInsert}
-          class="mt-2 h-8 cursor-pointer rounded-[2px] bg-emerald-400 px-4 text-[11px] font-semibold text-slate-950 transition-colors hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-        >
-          Import highlights
-        </button>
+        <div class="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onclick={openInsert}
+            class="h-8 cursor-pointer rounded-[2px] bg-emerald-400 px-4 text-[11px] font-semibold text-slate-950 transition-colors hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          >
+            Import highlights
+          </button>
+          <button
+            type="button"
+            onclick={openCreate}
+            class="h-8 cursor-pointer rounded-[2px] bg-emerald-400 px-4 text-[11px] font-semibold text-slate-950 transition-colors hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          >
+            Add highlight
+          </button>
+        </div>
       </div>
     </div>
   {/if}
@@ -1140,13 +1273,30 @@
               bind:value={highlightEdit.like}
             />
           </label>
+
+          <div class="mt-2 flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              class="{BUTTON} bg-emerald-600 text-white hover:bg-emerald-500"
+            >
+              {isSubmitting ? "Saving…" : "Save"}
+            </button>
+            <button
+              type="button"
+              class={QUIET}
+              onclick={() => (showEdit = false)}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
 
         <div class="flex min-h-0 flex-col gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="mr-2 text-[10px] font-medium text-black/70"
-              >Content</span
-            >
+            <span class="mr-2 text-[10px] font-medium text-black/70">
+              Content
+            </span>
             {#each [{ label: "Open paragraph", tag: "<p>" }, { label: "Close paragraph", tag: "</p>" }, { label: "Open quote", tag: "<cite>" }, { label: "Close quote", tag: "</cite>" }] as helper (helper.label)}
               <button
                 type="button"
@@ -1165,25 +1315,198 @@
             class="book-field min-h-45 flex-1 resize-none"
             bind:value={highlightEdit.content}></textarea>
         </div>
+      </form>
+    {/if}
+  </div>
+</Modal>
 
-        <div class="mt-2 flex items-center gap-2 sm:col-span-2">
+<!-- === Entry =========================================================== -->
+<Modal
+  bind:showModal={showCreate}
+  label={entryEdit ? "Edit highlight" : "Add highlight"}
+>
+  <div class={PANEL} style="width: {dialogWidth}px; height: {dialogHeight}px;">
+    <div class={modalHeader}>
+      <p class={modalTitle}>
+        {entryEdit ? "Edit highlight" : "Add highlight"}
+      </p>
+      <button
+        type="button"
+        onclick={() => (showCreate = false)}
+        aria-label="Close"
+        class={CLOSE}
+      >
+        <IconX class="size-4" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div
+      class="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 sm:grid-cols-2"
+    >
+      <form
+        method="post"
+        action="?/entry"
+        class="flex min-h-0 flex-col gap-3"
+        use:enhance={entryDone}
+      >
+        {#if entryEdit}
+          <input type="hidden" name="id" value={entryEdit.id} />
+        {/if}
+
+        <label class="block">
+          <span class={LABEL}>Authors</span>
+          <input
+            type="text"
+            name="authors"
+            required
+            autocomplete="off"
+            class={FIELD}
+            bind:value={entryDraft.authors}
+          />
+        </label>
+
+        <label class="block">
+          <span class={LABEL}>Book title</span>
+          <input
+            type="text"
+            name="bookTile"
+            required
+            autocomplete="off"
+            class={FIELD}
+            bind:value={entryDraft.bookTile}
+          />
+        </label>
+
+        <label class="block">
+          <span class={LABEL}>Page</span>
+          <input
+            type="number"
+            name="page"
+            min="0"
+            class={FIELD}
+            bind:value={entryDraft.page}
+          />
+        </label>
+
+        <label class="flex min-h-0 flex-1 flex-col">
+          <span class={LABEL}>Content</span>
+          <textarea
+            name="content"
+            required
+            spellcheck="false"
+            class="{FIELD} min-h-40 flex-1 resize-none"
+            bind:value={entryDraft.content}></textarea>
+        </label>
+
+        <div class="flex items-center gap-2">
           <button
             type="submit"
             disabled={isSubmitting}
             class="{BUTTON} bg-emerald-600 text-white hover:bg-emerald-500"
           >
-            {isSubmitting ? "Saving…" : "Save"}
+            {isSubmitting ? "Saving…" : entryEdit ? "Save" : "Add"}
           </button>
           <button
             type="button"
             class={QUIET}
-            onclick={() => (showEdit = false)}
+            onclick={() => (showCreate = false)}
           >
             Cancel
           </button>
         </div>
       </form>
-    {/if}
+
+      <div class="flex min-h-0 flex-col border-slate-200 sm:border-l sm:pl-6">
+        {#if data.recent.length > 0}
+          <p
+            class="mb-2 text-[10px] font-semibold tracking-[0.18em] text-black/60 uppercase"
+          >
+            Latest highlights · {data.total} total
+          </p>
+          <div
+            class="min-h-0 flex-1 overflow-auto rounded-[2px] border border-slate-300"
+          >
+            <table class="w-full table-fixed text-left text-[10px]">
+              <thead class="bg-black text-white text-[12px] font-bold">
+                <tr>
+                  <th scope="col" class="w-[22%] px-2 py-1.5">Book</th>
+                  <th scope="col" class="w-[16%] px-2 py-1.5">Author</th>
+                  <th scope="col" class="w-[28%] px-2 py-1.5">Content</th>
+                  <th scope="col" class="w-[20%] px-2 py-1.5">Added</th>
+                  <th scope="col" class="w-[14%] px-2 py-1.5">
+                    <span class="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                {#each data.recent as item (item.id)}
+                  <tr class="text-black/80">
+                    <td class="px-2 py-1.5">
+                      <button
+                        type="button"
+                        class="block w-full cursor-pointer truncate text-left hover:text-black focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff]"
+                        aria-label="Use {item.bookTile} as the book title"
+                        onclick={() => (entryDraft.bookTile = item.bookTile)}
+                      >
+                        {item.bookTile}
+                      </button>
+                    </td>
+                    <td class="px-2 py-1.5">
+                      <button
+                        type="button"
+                        class="block w-full cursor-pointer truncate text-left hover:text-black focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff]"
+                        aria-label="Use {item.authors} as the author"
+                        onclick={() => (entryDraft.authors = item.authors)}
+                      >
+                        {item.authors}
+                      </button>
+                    </td>
+                    <td class="truncate px-2 py-1.5">
+                      {htmlToPlain(item.content)}
+                    </td>
+                    <td class="px-2 py-1.5 tabular-nums">
+                      {prettyStamp(item.dateOfCreation)}
+                    </td>
+                    <td class="px-1 py-1 whitespace-nowrap">
+                      <button
+                        type="button"
+                        class="mx-0.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-black/50 transition-colors hover:bg-black/5 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff]"
+                        aria-label="Edit {item.bookTile}"
+                        onclick={() => openEntryEdit(item)}
+                      >
+                        <MaterialSymbolsEditSquareOutlineRounded
+                          class="size-3.5"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        class="mx-0.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-black/50 transition-colors hover:bg-black/5 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff]"
+                        aria-label="Delete {item.bookTile}"
+                        onclick={() => openDeleteFor(item)}
+                      >
+                        <MaterialSymbolsDeleteForeverOutlineRounded
+                          class="size-3.5"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
+          <div
+            class="flex flex-1 items-center justify-center rounded-[2px] border border-dashed border-slate-300 px-4 text-center"
+          >
+            <p class="max-w-[24ch] text-[10px] leading-relaxed text-black/60">
+              Saved highlights will be listed here.
+            </p>
+          </div>
+        {/if}
+      </div>
+    </div>
   </div>
 </Modal>
 
@@ -1250,20 +1573,22 @@
           <div
             class="min-h-0 flex-1 overflow-auto rounded-[2px] border border-slate-300"
           >
-            <table class="w-full text-left text-[10px]">
-              <thead class="bg-slate-50 text-black/60">
+            <table class="w-full table-fixed text-left text-[10px]">
+              <thead class="bg-black text-white text-[12px] font-bold">
                 <tr>
-                  <th scope="col" class="px-2 py-1.5 font-medium">Book</th>
-                  <th scope="col" class="px-2 py-1.5 font-medium">Added</th>
+                  <th scope="col" class="w-[34%] px-2 py-1.5">Book</th>
+                  <th scope="col" class="w-[36%] px-2 py-1.5">Content</th>
+                  <th scope="col" class="w-[30%] px-2 py-1.5">Added</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
                 {#each data.recent as item (item.id)}
                   <tr class="text-black/80">
-                    <td class="max-w-40 truncate px-2 py-1.5"
-                      >{item.bookTile}</td
-                    >
-                    <td class="px-2 py-1.5 whitespace-nowrap tabular-nums">
+                    <td class="truncate px-2 py-1.5">{item.bookTile}</td>
+                    <td class="truncate px-2 py-1.5">
+                      {htmlToPlain(item.content)}
+                    </td>
+                    <td class="px-2 py-1.5 tabular-nums">
                       {prettyStamp(item.dateOfCreation)}
                     </td>
                   </tr>
@@ -1303,8 +1628,8 @@
     </div>
     <div class="p-5">
       <p class="text-xs leading-relaxed text-black/70">
-        “{highlight?.bookTile ?? ""}” will be removed from your book. This
-        cannot be undone.
+        “{entryDelete?.bookTile ?? highlight?.bookTile ?? ""}” will be removed
+        from your book. This cannot be undone.
       </p>
       <div class="mt-4 flex items-center justify-end gap-2">
         <button

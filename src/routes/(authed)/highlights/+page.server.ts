@@ -5,6 +5,7 @@ import {
 	getHighlightById,
 	getHighlightState,
 	insertHighlights,
+	saveEntry,
 	saveHighlight,
 	setCurrentHighlight,
 	setLike,
@@ -25,6 +26,15 @@ function text(form: FormData, name: string, max: number, allowEmpty = false): st
 
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : 'Something went wrong';
+}
+
+/** The page field is optional; an empty one means page 0. */
+function pageNumber(form: FormData): number {
+	const value = form.get('page');
+	if (value === null || (typeof value === 'string' && value.trim() === '')) return 0;
+	const page = Number(value);
+	if (!Number.isInteger(page) || page < 0) throw new Error('page must be a non-negative integer');
+	return page;
 }
 
 export const load: PageServerLoad = async ({ depends }) => {
@@ -94,8 +104,27 @@ export const actions: Actions = {
 		}
 	},
 
-	like: async ({ request }) => {
+	entry: async ({ request }) => {
 		try {
+			const form = await request.formData();
+			const rawId = form.get('id');
+			const id = typeof rawId === 'string' && rawId.trim() !== '' ? rawId.trim() : undefined;
+
+			await saveEntry({
+				id,
+				authors: text(form, 'authors', 20_000),
+				bookTile: text(form, 'bookTile', 20_000),
+				page: pageNumber(form),
+				dateOfCreation: text(form, 'dateOfCreation', 20_000),
+				content: text(form, 'content', 200_000)
+			});
+			return { saved: true };
+		} catch (error) {
+			return fail(422, { error: errorMessage(error) });
+		}
+	},
+
+	like: async ({ request }) => {		try {
 			const form = await request.formData();
 			const id = text(form, 'id', 100);
 			const delta = form.get('delta') === '-1' ? -1 : 1;
