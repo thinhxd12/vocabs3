@@ -1,6 +1,6 @@
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
-  import { invalidateAll } from "$app/navigation";
+  import { invalidate } from "$app/navigation";
   import { onDestroy, onMount } from "svelte";
   import { quadInOut } from "svelte/easing";
   import { Spring, Tween } from "svelte/motion";
@@ -335,7 +335,7 @@
         await onSuccess(result.data, form);
         // Like and note return their new value; a reload would only re-sort the
         // whole highlights table for no benefit.
-        if (refresh) await invalidateAll();
+        if (refresh) await invalidate('app:highlights');
         afterRefresh?.();
       };
   }

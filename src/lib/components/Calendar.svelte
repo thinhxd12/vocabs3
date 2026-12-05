@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fly } from 'svelte/transition';
+  import { fly } from "svelte/transition";
 
   type CalendarProps = {
     counts: Record<string, number>;
@@ -17,46 +17,50 @@
     count: number;
   };
 
-  const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MONTH_NAMES = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
 
   const reduceMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function parts(value: string) {
-    const [year, month, day] = value.split('-').map(Number);
+    const [year, month, day] = value.split("-").map(Number);
     return { year, month: month - 1, day };
   }
 
   const todayParts = $derived(parts(today));
-  const todayDate = $derived(new Date(todayParts.year, todayParts.month, todayParts.day));
+  const todayDate = $derived(
+    new Date(todayParts.year, todayParts.month, todayParts.day),
+  );
   const todayKey = $derived(today);
   const weekday = $derived(
-    new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(todayDate)
+    new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(todayDate),
   );
 
   let viewed = $state<{ year: number; month: number } | null>(null);
   const year = $derived(viewed?.year ?? todayParts.year);
   const month = $derived(viewed?.month ?? todayParts.month);
-  const isCurrentMonth = $derived(year === todayParts.year && month === todayParts.month);
+  const isCurrentMonth = $derived(
+    year === todayParts.year && month === todayParts.month,
+  );
   let isNext = $state(true);
 
   function dateKey(date: Date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
 
   const days = $derived.by<DayType[]>(() => {
@@ -75,7 +79,7 @@
         month: prevMonth,
         year: dayYear,
         enabled: false,
-        count: 0
+        count: 0,
       });
     }
 
@@ -87,7 +91,7 @@
         month,
         year,
         enabled: true,
-        count: counts[key] ?? 0
+        count: counts[key] ?? 0,
       });
     }
 
@@ -99,7 +103,7 @@
         month: nextMonth,
         year: dayYear,
         enabled: false,
-        count: 0
+        count: 0,
       });
     }
 
@@ -108,12 +112,14 @@
 
   function next() {
     isNext = true;
-    viewed = month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 };
+    viewed =
+      month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 };
   }
 
   function prev() {
     isNext = false;
-    viewed = month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 };
+    viewed =
+      month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 };
   }
 </script>
 
@@ -127,7 +133,7 @@
         in:fly={{
           x: isNext ? 30 : -30,
           duration: reduceMotion ? 0 : 150,
-          delay: reduceMotion ? 0 : 150
+          delay: reduceMotion ? 0 : 150,
         }}
         out:fly={{ x: isNext ? -30 : 30, duration: reduceMotion ? 0 : 150 }}
       />
@@ -136,29 +142,36 @@
 
   <div class="calendar">
     <div
-      class="flex flex-col gap-3 pt-1 pb-2 sm:flex-row sm:items-start sm:justify-between sm:px-1"
+      class="flex flex-col gap-3 pt-[5px] p-[9px] sm:flex-row sm:items-start sm:justify-between sm:px-1"
     >
-      <div class="flex select-none items-center gap-1 text-[#71767b]">
+      <div class="flex select-none items-center gap-3 text-[#71767b]">
         <button
           type="button"
-          class="month-hit flex size-11 shrink-0 items-center justify-center rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38e07b]"
+          class="month-hit flex shrink-0 items-center justify-center rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38e07b]"
           aria-label="Previous month"
           onclick={prev}
         >
           <span class="month-button left-button"></span>
         </button>
-        <h3 class="text-[54px] leading-[45px] font-light font-roslindale text-white tabular-nums">{todayParts.day}</h3>
+        <h3
+          class="text-[54px] leading-[45px] font-light font-roslindale text-white tabular-nums"
+        >
+          {todayParts.day}
+        </h3>
         <div class="flex flex-col">
-          <div class="text-[18px] leading-[16px] font-light text-white">{weekday}</div>
+          <div class="text-[18px] leading-[16px] font-light text-white">
+            {weekday}
+          </div>
           <div class="flex items-center text-white">
             <span class="min-w-[90px] text-[12px] leading-[24px] font-normal">
-              {MONTH_NAMES[month]} {year}
+              {MONTH_NAMES[month]}
+              {year}
             </span>
           </div>
         </div>
         <button
           type="button"
-          class="month-hit -mx-3.5 flex size-11 shrink-0 items-center justify-center rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38e07b]"
+          class="month-hit flex shrink-0 items-center justify-center rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38e07b]"
           aria-label="Next month"
           onclick={next}
         >
@@ -171,7 +184,9 @@
           class="self-end rounded-[2px] bg-white/10 px-2 py-1 text-[10px] font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38e07b]"
           aria-label="Today, go to current month"
           onclick={() => {
-            isNext = year < todayParts.year || (year === todayParts.year && month < todayParts.month);
+            isNext =
+              year < todayParts.year ||
+              (year === todayParts.year && month < todayParts.month);
             viewed = null;
           }}
         >
@@ -182,7 +197,7 @@
 
     <div class="w-full">
       <div
-        class="grid w-full grid-cols-7 justify-items-center border-y border-[#424c56]"
+        class="grid w-full grid-cols-7 justify-items-center border-y border-[#424c56] mb-[3px]"
       >
         {#each DAY_NAMES as day (day)}
           <span
@@ -230,8 +245,14 @@
     backdrop-filter: blur(6px);
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
     font-family:
-      'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-      Helvetica, Arial, sans-serif;
+      "SF Pro Display",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      Helvetica,
+      Arial,
+      sans-serif;
   }
 
   .day:nth-of-type(7n + 1) {
@@ -250,6 +271,10 @@
     width: 16px;
     height: 42px;
     transition: background-color 0.1s;
+  }
+
+  .month-hit {
+    cursor: pointer;
   }
 
   .month-hit:hover .month-button {

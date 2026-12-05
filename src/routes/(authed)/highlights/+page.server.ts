@@ -27,7 +27,10 @@ function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : 'Something went wrong';
 }
 
-export const load: PageServerLoad = async () => getHighlightState();
+export const load: PageServerLoad = async ({ depends }) => {
+	depends('app:highlights');
+	return getHighlightState();
+};
 
 export const actions: Actions = {
 	select: async ({ request }) => {

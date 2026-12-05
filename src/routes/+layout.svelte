@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import WeatherTile from "#lib/components/WeatherTile.svelte";
   import { reviewProgress } from "#lib/review-progress.svelte.ts";
+  import { fsrsPendingBatches } from "#lib/fsrs.svelte.ts";
   import { glassButton } from "#lib/styles.ts";
   import {
     countdown,
@@ -62,6 +63,12 @@
     return () => clearTimeout(midnightTimer);
   });
 
+  // Fresh layout data already counts the batch; drop the optimistic bump.
+  $effect(() => {
+    data.completedBatches;
+    fsrsPendingBatches.count = 0;
+  });
+
   // Two dock rows: the first three sit above the timer, the rest beside logout.
   const links = [
     { href: "/", label: "Home", icon: HomeIcon },
@@ -97,13 +104,16 @@
     String(data.totalWords % 100).padStart(2, "0"),
   ]);
   const batchGoal = 18; // Matches the completion threshold in fsrs/+page.server.ts.
+  const batchesCompleted = $derived(
+    data.completedBatches + fsrsPendingBatches.count,
+  );
   const batchLabel = $derived(
-    data.cycleComplete ? "D" : String(data.completedBatches),
+    data.cycleComplete ? "D" : String(batchesCompleted),
   );
   const batchProgress = $derived(
     data.cycleComplete
       ? 100
-      : Math.min(100, (data.completedBatches / batchGoal) * 100),
+      : Math.min(100, (batchesCompleted / batchGoal) * 100),
   );
   const reviewPercent = $derived(
     reviewProgress.total === 0
@@ -306,7 +316,7 @@
             role="status"
             title={data.cycleComplete
               ? "FSRS cycle completed today"
-              : `${data.completedBatches} FSRS batches completed today`}
+              : `${batchesCompleted} FSRS batches completed today`}
             class="relative flex h-full shrink-0 flex-col items-center justify-center leading-none"
           >
             <span
@@ -337,7 +347,7 @@
                 href="/calendar"
                 aria-label={data.cycleComplete
                   ? `View calendar, FSRS cycle completed today, ${data.weekday}`
-                  : `View calendar, ${data.completedBatches} FSRS batches completed today, ${data.weekday}`}
+                  : `View calendar, ${batchesCompleted} FSRS batches completed today, ${data.weekday}`}
                 aria-current={page.url.pathname === "/calendar"
                   ? "page"
                   : undefined}

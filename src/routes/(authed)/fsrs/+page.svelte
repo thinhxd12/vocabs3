@@ -7,6 +7,7 @@
   import { glassButton } from "#lib/styles.ts";
   import { createScheduler, type Word } from "#lib/fsrs.ts";
   import { reviewProgress } from "#lib/review-progress.svelte.ts";
+  import { fsrsPendingBatches } from "#lib/fsrs.svelte.ts";
   import {
     getTranslation,
     type WikiTranslationType,
@@ -252,6 +253,7 @@
           reviewProgress.learned = 0;
           reviewProgress.total = 0;
           void new Audio("/audio/mp3_Ding.mp3").play().catch(() => {});
+          fsrsPendingBatches.count += 1;
           void invalidate("app:fsrs-completions").catch(() => {});
         }
       } finally {
