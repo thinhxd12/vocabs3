@@ -1,5 +1,7 @@
 export type ArtImage = {
   mainImage: string;
+  /** The small conversion, blurred behind the painting so a 3000px file is not fetched twice. */
+  backgroundImage: string;
   shareDate: string;
   title: string;
   attr: string;
@@ -13,6 +15,7 @@ export type ArtImage = {
 /** The painting shown before DailyArt answers, and when it cannot be read. */
 export const DEFAULT_ART: ArtImage = {
   mainImage: "/images/main-image.webp",
+  backgroundImage: "/images/main-image.webp",
   shareDate: "01 July 2023",
   title: "The Red Buoy, Saint-Tropez",
   attr: "Oil on canvas • 81 × 65 cm • 1895",
@@ -34,7 +37,7 @@ export const DEFAULT_ART: ArtImage = {
 export type RandomArtwork = {
   name: string;
   image?: string;
-  imageObject?: { url?: string };
+  imageObject?: { url?: string; small?: string; thumb?: string };
   date?: string | null;
   size?: string | null;
   technique?: string | null;
@@ -90,6 +93,12 @@ export function toArtImage(artwork: RandomArtwork): ArtImage {
   ].filter(Boolean);
   return {
     mainImage: artwork.imageObject?.url ?? artwork.image ?? "",
+    backgroundImage:
+      artwork.imageObject?.small ??
+      artwork.imageObject?.thumb ??
+      artwork.imageObject?.url ??
+      artwork.image ??
+      "",
     shareDate: formatShareDate(artwork.publish_date),
     title: artwork.name,
     attr: [

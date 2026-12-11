@@ -60,9 +60,9 @@
   <section
     class="relative isolate flex min-h-full w-full shrink-0 items-center justify-center overflow-hidden bg-[#19191c] lg:h-full lg:flex-1"
   >
-    {#key art.image.mainImage}
+    {#key art.image.backgroundImage}
       <img
-        src={art.image.mainImage}
+        src={art.image.backgroundImage}
         alt=""
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-35 blur-3xl"

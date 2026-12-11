@@ -23,6 +23,7 @@
   import GravityUiFrames from "~icons/gravity-ui/frames";
   import SolarSadSquareOutline from "~icons/solar/sad-square-outline";
   import StreamlinePlumpFeatherPenSolid from "~icons/streamline-plump/feather-pen-solid";
+  import UilSchedule from "~icons/uil/schedule";
   import TablerCircleLetterRFilled from "~icons/tabler/circle-letter-r-filled";
   import IconArrowCounterClockwise from "~icons/ph/arrow-counter-clockwise";
   import IconSpinner from "~icons/svg-spinners/ring-resize";
@@ -72,6 +73,7 @@
   // Two dock rows: the first three sit above the timer, the rest beside logout.
   const links = [
     { href: "/", label: "Home", icon: HomeIcon },
+    { href: "/calendar", label: "Calendar", icon: UilSchedule },
     {
       href: "/dashboard",
       label: "Dashboard",
@@ -289,7 +291,7 @@
     <div
       bind:this={scroller}
       tabindex="0"
-      class="min-h-0 flex-1 {isHighlights || isArt
+      class="min-h-0 flex-1 outline-none {isHighlights || isArt
         ? 'overflow-hidden'
         : 'overflow-x-hidden overflow-y-auto'} {[
         '/dashboard',
@@ -317,7 +319,7 @@
             title={data.cycleComplete
               ? "FSRS cycle completed today"
               : `${batchesCompleted} FSRS batches completed today`}
-            class="relative flex h-full shrink-0 flex-col items-center justify-center leading-none"
+            class="relative flex h-full shrink-0 flex-col select-none items-center justify-center leading-none"
           >
             <span
               class="relative block h-[28px] w-[16px] overflow-hidden text-[10px] font-semibold tabular-nums bg-black/30 text-white backdrop-blur-sm"
@@ -342,18 +344,6 @@
             >
               {data.weekday}
             </span>
-            {#if page.url.pathname !== "/login"}
-              <a
-                href="/calendar"
-                aria-label={data.cycleComplete
-                  ? `View calendar, FSRS cycle completed today, ${data.weekday}`
-                  : `View calendar, ${batchesCompleted} FSRS batches completed today, ${data.weekday}`}
-                aria-current={page.url.pathname === "/calendar"
-                  ? "page"
-                  : undefined}
-                class="absolute inset-0 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
-              ></a>
-            {/if}
           </div>
 
           <div class="bg-black/15 backdrop-blur-[3px] flex min-w-0 flex-1 flex-col">

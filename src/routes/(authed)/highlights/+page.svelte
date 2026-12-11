@@ -1887,6 +1887,7 @@
     display: flex;
     width: 28px;
     height: 28px;
+    outline: none;
     align-items: center;
     justify-content: center;
     border-radius: 2px;
@@ -1913,8 +1914,7 @@
   }
 
   .tool-btn:focus-visible {
-    outline: 2px solid #047857;
-    outline-offset: 1px;
+    outline: none;
   }
 
   /* Ribbon */
