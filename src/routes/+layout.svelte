@@ -350,7 +350,7 @@
             <div
               class="flex min-h-0 flex-1 items-center justify-center gap-[2px]"
             >
-              {#each links.slice(0, 3) as link (link.href)}
+              {#each links.slice(0, 4) as link (link.href)}
                 {@render navLink(link)}
               {/each}
               {#if page.url.pathname !== "/login"}
@@ -375,7 +375,7 @@
             <div
               class="flex min-h-0 flex-1 items-center justify-center gap-[2px]"
             >
-              {#each links.slice(3) as link (link.href)}
+              {#each links.slice(4) as link (link.href)}
                 {@render navLink(link)}
               {/each}
 
