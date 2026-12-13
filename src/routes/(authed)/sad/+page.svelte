@@ -78,7 +78,7 @@
       method="POST"
       action="?/add"
       use:enhance
-      class="border-b border-white/10 p-2"
+      class="border-b border-white/10 p-1"
     >
       <button
         type="submit"

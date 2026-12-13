@@ -3,7 +3,11 @@
   import { applyAction, enhance, type SubmitFunction } from "$app/forms";
   import { onDestroy } from "svelte";
   import Circle from "#lib/components/Circle.svelte";
-  import Modal, { modalHeader, modalTitle } from "#lib/components/Modal.svelte";
+  import Modal, {
+  modalHeader,
+  modalTitle,
+  modalClose,
+} from "#lib/components/Modal.svelte";
   import { glassButton } from "#lib/styles.ts";
   import { createScheduler, type Word } from "#lib/fsrs.ts";
   import { reviewProgress } from "#lib/review-progress.svelte.ts";
@@ -31,10 +35,6 @@
   const label = "mb-1 block text-[10px] font-medium text-[#5f665c]";
   const primary =
     'flex h-[30px] w-full items-center justify-center gap-1.5 rounded-[2px] bg-[#11130f] text-xs font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-[#2b2f28] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff] disabled:cursor-not-allowed disabled:opacity-50';
-  const topButton =
-    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[2px] bg-white/10 px-2.5 text-[11px] font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-  const closeButton =
-    "flex size-8 shrink-0 items-center justify-center rounded-[2px] text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white";
   const errorText = "mt-2 text-[10px] text-[#b42318]";
   const searchButton =
     "flex h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-[2px] bg-[#11130f]/10 px-3 text-xs font-semibold text-[#11130f] ring-1 ring-[#5f665c]/70 transition-colors hover:bg-[#11130f]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff] disabled:cursor-not-allowed disabled:opacity-50";
@@ -544,7 +544,7 @@
       <span class={modalTitle}>Add new word</span>
       <button
         type="button"
-        class={closeButton}
+        class={modalClose}
         aria-label="Close"
         onclick={closeAddModal}
       >
@@ -598,7 +598,7 @@
       </div>
 
       {#if duplicateCreatedAt || searchError || searchResults.length > 0 || (searched && !searching && !searchError) || (showAddError && errorFor("addWord"))}
-        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
+        <div class="min-h-0 flex-1 overflow-y-auto p-[6px]">
           <div
             class="divide-y divide-[#11130f]/10 rounded-[2px] bg-[#11130f]/[0.02] ring-1 ring-[#11130f]/10"
           >

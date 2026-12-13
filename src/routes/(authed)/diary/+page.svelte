@@ -11,7 +11,7 @@
   import IconFloppyDisk from "~icons/ph/floppy-disk";
   import IconTrash from "~icons/ph/trash";
   import IconX from "~icons/ph/x";
-  import Modal from "#lib/components/Modal.svelte";
+  import Modal, { modalClose } from "#lib/components/Modal.svelte";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
@@ -403,7 +403,7 @@
         type="button"
         onclick={closeModal}
         aria-label="Close the entry"
-        class="flex size-8 shrink-0 items-center justify-center rounded-[2px] text-[#333]/60 transition-colors hover:bg-black/5 hover:text-[#333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff]"
+        class={modalClose}
       >
         <IconX class="size-4" aria-hidden="true" />
       </button>

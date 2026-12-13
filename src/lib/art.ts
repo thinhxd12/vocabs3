@@ -1,5 +1,7 @@
 export type ArtImage = {
   mainImage: string;
+  /** `srcset` built from the API conversions; empty for the local fallback. */
+  mainImageSrcSet: string;
   /** The small conversion, blurred behind the painting so a 3000px file is not fetched twice. */
   backgroundImage: string;
   shareDate: string;
@@ -13,8 +15,11 @@ export type ArtImage = {
 };
 
 /** The painting shown before DailyArt answers, and when it cannot be read. */
+// export const URL_IMAGE_MAIN_PAGE =
+//   "https://www.getdailyart.com/en/21/paul-signac/the-red-buoy-saint-tropez";
 export const DEFAULT_ART: ArtImage = {
   mainImage: "/images/main-image.webp",
+  mainImageSrcSet: "",
   backgroundImage: "/images/main-image.webp",
   shareDate: "01 July 2023",
   title: "The Red Buoy, Saint-Tropez",
@@ -37,7 +42,14 @@ export const DEFAULT_ART: ArtImage = {
 export type RandomArtwork = {
   name: string;
   image?: string;
-  imageObject?: { url?: string; small?: string; thumb?: string };
+  imageObject?: {
+    url?: string;
+    medium?: string;
+    small?: string;
+    thumb?: string;
+    width?: number;
+    height?: number;
+  };
   date?: string | null;
   size?: string | null;
   technique?: string | null;
@@ -56,8 +68,18 @@ export type RandomArtwork = {
 };
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 /** `2013-01-15T00:00:00.000000Z` → `15 January 2013`, like the magazine. */
@@ -91,14 +113,30 @@ export function toArtImage(artwork: RandomArtwork): ArtImage {
     formatLifeDate(author?.date_of_birth),
     formatLifeDate(author?.date_of_death),
   ].filter(Boolean);
+  const image = artwork.imageObject;
+  // small/thumb fit inside 500/800 boxes; medium and big are pinned to 1250/4096 wide.
+  const fitWidth = (box: number) => {
+    if (!image?.width || !image.height) return 0;
+    return Math.round(
+      image.width >= image.height ? box : (box * image.width) / image.height,
+    );
+  };
+  const smallWidth = fitWidth(500);
+  const thumbWidth = fitWidth(800);
+  // The slider conversion is a 1500×682 crop, so it cannot join the painting's srcset.
+  const srcSet = [
+    image?.small && smallWidth ? `${image.small} ${smallWidth}w` : "",
+    image?.thumb && thumbWidth ? `${image.thumb} ${thumbWidth}w` : "",
+    image?.medium ? `${image.medium} 1250w` : "",
+    image?.url ? `${image.url} 4096w` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   return {
-    mainImage: artwork.imageObject?.url ?? artwork.image ?? "",
+    mainImage: image?.url ?? artwork.image ?? "",
+    mainImageSrcSet: srcSet,
     backgroundImage:
-      artwork.imageObject?.small ??
-      artwork.imageObject?.thumb ??
-      artwork.imageObject?.url ??
-      artwork.image ??
-      "",
+      image?.small ?? image?.thumb ?? image?.url ?? artwork.image ?? "",
     shareDate: formatShareDate(artwork.publish_date),
     title: artwork.name,
     attr: [
@@ -109,11 +147,11 @@ export function toArtImage(artwork: RandomArtwork): ArtImage {
       .filter(Boolean)
       .join(" • "),
     meta: [
-      artwork.museum?.name,
-      artwork.genre?.name,
       artwork.like_count != null
         ? `${artwork.like_count.toLocaleString("en-US")} likes`
         : "",
+      artwork.museum?.name,
+      artwork.genre?.name,
     ]
       .filter(Boolean)
       .join(" • "),

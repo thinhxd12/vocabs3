@@ -16,7 +16,11 @@
   } from "#lib/pomodoro.svelte.ts";
   import Circle from "#lib/components/Circle.svelte";
   import Heatmap from "#lib/components/Heatmap.svelte";
-  import Modal, { modalHeader, modalTitle } from "#lib/components/Modal.svelte";
+  import Modal, {
+  modalHeader,
+  modalTitle,
+  modalClose,
+} from "#lib/components/Modal.svelte";
   import Pagination from "#lib/components/Pagination.svelte";
   import { glassButton } from "#lib/styles.ts";
   import TablerCircleLetterFFilled from "~icons/tabler/circle-letter-f-filled";
@@ -71,9 +75,7 @@
   const chip = `${glassButton} size-[18px] bg-white/15 text-[#11130f] hover:bg-white/30`;
   const chipActive = "!bg-green-400 hover:!bg-green-400";
   const panel =
-    "flex h-full w-[382px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[2px] bg-white ring-1 ring-[#11130f]/15";
-  const closeButton =
-    "text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "flex h-auto w-[382px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[2px] bg-white ring-1 ring-[#11130f]/15";
   const input =
     "h-7 w-full rounded-[2px] bg-black/5 px-2 text-xs text-[#11130f] outline-none focus-visible:outline-2 focus-visible:outline-[#2547ff]";
 
@@ -113,7 +115,7 @@
   let wakeDestroyed = false;
 
   const rows = $derived(data.rows);
-  const perPage = 12;
+  const perPage = 15;
   const pageRows = $derived(
     rows.slice((page - 1) * perPage, page * perPage).reverse(),
   );
@@ -507,7 +509,7 @@
       <button
         type="button"
         aria-label="Close report"
-        class={closeButton}
+        class={modalClose}
         onclick={() => (showReport = false)}
       >
         <TablerX width="20" height="20" />
@@ -574,7 +576,7 @@
       <button
         type="button"
         aria-label="Close heatmap"
-        class={closeButton}
+        class={modalClose}
         onclick={() => (showHeatmap = false)}
       >
         <TablerX width="20" height="20" />
@@ -593,7 +595,7 @@
       <button
         type="button"
         aria-label="Close settings"
-        class={closeButton}
+        class={modalClose}
         onclick={closeSettings}
       >
         <TablerX width="20" height="20" />

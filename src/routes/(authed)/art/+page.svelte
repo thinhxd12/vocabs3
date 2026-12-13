@@ -77,6 +77,8 @@
       >
         <img
           src={art.image.mainImage}
+          srcset={art.image.mainImageSrcSet}
+          sizes="(min-width: 1024px) calc(100vw - 360px), 100vw"
           alt={art.image.title}
           fetchpriority="high"
           decoding="async"
@@ -126,7 +128,7 @@
     ></div>
 
     <div
-      class="no-scrollbar flex flex-col gap-[3px] px-[9px] pt-[9px] pb-[18px] sm:px-[32px] lg:min-h-0 lg:flex-1 lg:gap-[24px] lg:overflow-y-auto lg:px-[32px] lg:pt-[36px] lg:pb-[24px]"
+      class="flex flex-col gap-[3px] py-[18px] px-[24px] lg:min-h-0 lg:flex-1"
     >
       <header>
         <p
@@ -135,7 +137,7 @@
           {art.image.shareDate}
         </p>
         <h1
-          class="mt-[12px] font-roslindale text-[clamp(1.75rem,5.5vw,2.4rem)] leading-[1.05] tracking-[-0.01em] text-white"
+          class="mt-[6px] font-roslindale text-[clamp(1.75rem,5.5vw,2.4rem)] leading-[1.05] tracking-[-0.01em] text-white"
         >
           {art.image.title}
         </h1>
@@ -149,7 +151,7 @@
         {/if}
       </header>
 
-      <div class="flex items-center gap-[6px]">
+      <div class="flex items-center gap-[6px] my-[9px]">
         <img
           src={art.image.authorImage}
           alt=""
@@ -166,7 +168,7 @@
       </div>
 
       <div
-        class="font-sans space-y-[4px] text-[14px] leading-[20px] text-slate-300 *:indent-[36px]"
+        class="no-scrollbar overflow-y-scroll flex-1 font-sans space-y-[4px] text-[14px] leading-[20px] text-slate-300 *:indent-[36px]"
       >
         {#each art.image.content as paragraph, index (index)}
           <p>{paragraph}</p>
@@ -179,7 +181,7 @@
     </div>
 
     <footer
-      class="hidden shrink-0 items-center justify-between border-t border-white/10 px-[32px] py-[16px] text-[11px] text-slate-500 lg:flex"
+      class="hidden shrink-0 items-center justify-between border-t border-white/10 p-[12px] text-[11px] text-slate-500 lg:flex"
     >
       <span>DailyArt Magazine</span>
       <span class="flex items-center gap-[6px]">

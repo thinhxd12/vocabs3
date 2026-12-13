@@ -7,7 +7,11 @@
   import { SvelteMap } from "svelte/reactivity";
   import { innerHeight, innerWidth } from "svelte/reactivity/window";
   import HighlightPage from "#lib/components/HighlightPage.svelte";
-  import Modal, { modalHeader, modalTitle } from "#lib/components/Modal.svelte";
+  import Modal, {
+    modalHeader,
+    modalTitle,
+    modalClose,
+  } from "#lib/components/Modal.svelte";
   import StarRating from "#lib/components/StarRating.svelte";
   import { readBookInfo, writeBookInfo } from "#lib/book-info-cache.ts";
   import {
@@ -41,8 +45,6 @@
 
   const PANEL =
     "mt-9 flex min-h-0 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[2px] bg-[#fbf9f5] text-[#11130f] shadow-2xl ring-1 ring-black/15";
-  const CLOSE =
-    "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-white/70 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300";
   const FIELD =
     "w-full rounded-[2px] border border-slate-300 bg-white px-2 py-1.5 text-xs text-[#11130f] outline-hidden transition-colors placeholder:text-black/50";
   const EDIT_FIELD =
@@ -868,7 +870,7 @@
                       src={bookInfo.coverImage}
                       alt=""
                       class="h-2/5 object-contain"
-                      style="filter: drop-shadow(0 2px 8px rgba(0,0,0,.2));"
+                      style="filter: drop-shadow(0 3px 9px rgba(0,0,0,.6));"
                     />
                   {/if}
 
@@ -897,14 +899,14 @@
                   {/if}
 
                   {#if bookInfo?.description}
-                    <div class="mt-2 w-full text-left">
+                    <div class="mt-2 px-6 w-full text-left">
                       <p class={["book-description", { clamped: !expandDesc }]}>
                         {bookInfo.description}
                       </p>
                       <button
                         type="button"
                         onclick={() => (expandDesc = !expandDesc)}
-                        class="mt-1 float-right text-[10px] font-semibold text-[#1e1915] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff]"
+                        class="mt-2 float-right cursor-pointer text-[10px] font-semibold text-[#1e1915] focus-visible:outline-2 focus-visible:outline-offset-1"
                       >
                         {expandDesc ? "Show less" : "Show more"}
                       </button>
@@ -1049,10 +1051,6 @@
               handleFlip={flipPage}
             />
           {/each}
-        {/if}
-
-        {#if tweenCover.current < -90}
-          <div class="bookShadow" aria-hidden="true"></div>
         {/if}
 
         <div class="backCover" style="z-index: 3;">
@@ -1214,7 +1212,7 @@
         type="button"
         onclick={() => (showEdit = false)}
         aria-label="Close"
-        class={CLOSE}
+        class={modalClose}
       >
         <IconX class="size-4" aria-hidden="true" />
       </button>
@@ -1334,7 +1332,7 @@
         type="button"
         onclick={() => (showCreate = false)}
         aria-label="Close"
-        class={CLOSE}
+        class={modalClose}
       >
         <IconX class="size-4" aria-hidden="true" />
       </button>
@@ -1519,7 +1517,7 @@
         type="button"
         onclick={() => (showInsert = false)}
         aria-label="Close"
-        class={CLOSE}
+        class={modalClose}
       >
         <IconX class="size-4" aria-hidden="true" />
       </button>
@@ -1621,7 +1619,7 @@
         type="button"
         onclick={() => (showDelete = false)}
         aria-label="Close"
-        class={CLOSE}
+        class={modalClose}
       >
         <IconX class="size-4" aria-hidden="true" />
       </button>
@@ -1727,26 +1725,9 @@
     );
   }
 
-  .bookShadow {
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    left: -4%;
-    right: -4%;
-    bottom: -8px;
-    height: 24px;
-    background: radial-gradient(
-      ellipse at 50% 50%,
-      rgba(0, 0, 0, 0.6) 0%,
-      rgba(0, 0, 0, 0.3) 50%,
-      rgba(0, 0, 0, 0) 85%
-    );
-    filter: blur(4px);
-  }
-
   .frontCover {
     position: relative;
-    background: #0a0905;
+    background: #000000;
   }
 
   .infoPage {
@@ -1837,7 +1818,7 @@
   }
 
   .book-title {
-    margin-top: 8px;
+    margin-top: 15px;
     font-family: "Libre Baskerville", Georgia, serif;
     font-size: 36px;
     line-height: 1.4;
@@ -1846,9 +1827,9 @@
   }
 
   .book-authors {
-    margin: 3px 0 6px;
+    margin: 3px 0 0;
     font-family: "Libre Baskerville", Georgia, serif;
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1.3;
     font-weight: 400;
     color: #1e1915;
@@ -2043,8 +2024,8 @@
     gap: 3px;
     cursor: pointer;
     transform: translateX(-50%) rotate(3deg);
-    background-color: rgba(108, 212, 255, 0.82);
-    box-shadow: 0 -3px 3px rgba(0, 0, 0, 0.3);
+    background-color: rgba(108, 212, 255, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
     color: rgba(8, 47, 66, 0.55);
     font-size: 9px;
     font-weight: 600;
@@ -2058,7 +2039,6 @@
   }
 
   .note-tape:hover {
-    background-color: rgba(126, 222, 255, 0.95);
     color: rgba(8, 47, 66, 0.85);
     box-shadow: 0 -3px 4px rgba(0, 0, 0, 0.35);
   }

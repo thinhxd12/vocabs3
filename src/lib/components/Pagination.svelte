@@ -49,7 +49,7 @@
 	let pageInputEl = $state<HTMLInputElement>();
 
 	const buttonClass =
-		'h-6 min-w-6 rounded-[2px] bg-white/30 px-1.5 text-xs leading-none text-black/60 shadow-[0_1px_3px_rgba(0,0,0,0.3)] backdrop-blur-[6px] transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff] disabled:cursor-not-allowed disabled:text-black/10';
+		'h-6 min-w-6 rounded-[2px] bg-white/30 px-1.5 text-xs leading-none text-black/60 shadow-[0_1px_3px_rgba(0,0,0,0.3)] backdrop-blur-[6px] transition-colors hover:text-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff] disabled:cursor-not-allowed disabled:text-black/10';
 	const inputClass =
 		'h-6 w-12 rounded-[2px] bg-white/30 text-center text-xs leading-none text-black shadow-[0_1px_3px_rgba(0,0,0,0.3)] backdrop-blur-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2547ff]';
 

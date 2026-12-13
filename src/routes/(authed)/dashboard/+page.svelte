@@ -2,7 +2,11 @@
   import { onMount, untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import type { SubmitFunction } from '$app/forms';
-  import Modal, { modalHeader, modalTitle } from '#lib/components/Modal.svelte';
+  import Modal, {
+  modalHeader,
+  modalTitle,
+  modalClose,
+} from '#lib/components/Modal.svelte';
   import { refreshWeather } from '#lib/weather.svelte.ts';
   import TablerChevronDown from '~icons/tabler/chevron-down';
   import TablerMapPin from '~icons/tabler/map-pin';
@@ -27,8 +31,6 @@
     'inline-flex h-7 shrink-0 items-center gap-1 rounded-[2px] bg-white/10 px-2 text-[10px] font-medium whitespace-nowrap text-white ring-1 ring-white/30 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
   const iconButton =
     'flex size-8 shrink-0 items-center justify-center rounded-[2px] text-[#5f665c] transition-colors hover:bg-[#b42318]/10 hover:text-[#b42318] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2547ff] disabled:opacity-40';
-  const closeButton =
-    'flex size-8 shrink-0 items-center justify-center rounded-[2px] text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white';
   const modalPanel =
     'flex h-full w-[382px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[3px] bg-white text-[#11130f] ring-1 ring-[#11130f]/15';
   const listDivider = 'mt-3 border-t border-[#11130f]/10 pt-1';
@@ -448,7 +450,7 @@
       <h2 class={modalTitle}>Progress</h2>
       <button
         type="button"
-        class={closeButton}
+        class={modalClose}
         aria-label="Close progress"
         onclick={() => (showProgress = false)}
       >
@@ -536,7 +538,7 @@
       <h2 class={modalTitle}>Locations</h2>
       <button
         type="button"
-        class={closeButton}
+        class={modalClose}
         aria-label="Close locations"
         onclick={() => (showLocations = false)}
       >
