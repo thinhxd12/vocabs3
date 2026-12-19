@@ -130,9 +130,10 @@
       : page.url.pathname.startsWith(href);
 
   const DEFAULT_WALLPAPER = {
-    title: "Stunning Icelandic region of volcanoes, beaches, and glaciers.",
-    url: "/images/Icescape.jpg",
-    place: "Snæfellsnes peninsula, Iceland",
+    title:
+      "Ashopton Viaduct towards Derwent, Ladybower Reservoir, Derbyshire, England, UK",
+    url: "/images/AshoptonViaduct.jpg",
+    place: "2022-11-29",
   };
 
   /** The wallpaper and its two-line credit, swapped by the corner buttons. */

@@ -97,6 +97,8 @@
     page: undefined,
     content: "",
   });
+  // Line/paragraph breaks become single spaces; the form submits this.
+  const entryResult = $derived(entryDraft.content.replace(/\s+/g, " ").trim());
   let noteContent = $state("");
   let noteBase = $state("");
   let showTranslated = $state(false);
@@ -432,6 +434,7 @@
       "dateOfCreation",
       editing?.dateOfCreation ?? kindleStamp(new Date()),
     );
+    formData.set("content", entryResult);
     isSubmitting = true;
     actionError = "";
 
@@ -1395,6 +1398,16 @@
             class="{FIELD} min-h-40 flex-1 resize-none"
             bind:value={entryDraft.content}></textarea>
         </label>
+
+        <div class="block">
+          <span class={LABEL}>Result</span>
+          <div
+            class="{FIELD} max-h-[154px] min-h-[90px] overflow-y-auto break-words whitespace-normal"
+            aria-label="Result"
+          >
+            {entryResult}
+          </div>
+        </div>
 
         <div class="flex items-center gap-2">
           <button

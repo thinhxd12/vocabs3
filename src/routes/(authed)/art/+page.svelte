@@ -128,7 +128,7 @@
     ></div>
 
     <div
-      class="flex flex-col gap-[3px] py-[18px] px-[24px] lg:min-h-0 lg:flex-1"
+      class="flex flex-col gap-[3px] pt-[18px] px-[24px] lg:min-h-0 lg:flex-1"
     >
       <header>
         <p
@@ -169,6 +169,7 @@
 
       <div
         class="no-scrollbar overflow-y-scroll flex-1 font-sans space-y-[4px] text-[14px] leading-[20px] text-slate-300 *:indent-[36px]"
+        style="mask-image: linear-gradient(to top, transparent, #fff 10%, #fff 100%)"
       >
         {#each art.image.content as paragraph, index (index)}
           <p>{paragraph}</p>

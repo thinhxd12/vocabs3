@@ -21,7 +21,7 @@ export const DEFAULT_ART: ArtImage = {
   mainImage: "/images/main-image.webp",
   mainImageSrcSet: "",
   backgroundImage: "/images/main-image.webp",
-  shareDate: "01 July 2023",
+  shareDate: "Saturday, 01 July 2023",
   title: "The Red Buoy, Saint-Tropez",
   attr: "Oil on canvas • 81 × 65 cm • 1895",
   meta: "Musée d'Orsay • Pointillism",
@@ -82,13 +82,23 @@ const MONTHS = [
   "December",
 ];
 
-/** `2013-01-15T00:00:00.000000Z` → `15 January 2013`, like the magazine. */
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** `2013-01-15T00:00:00.000000Z` → `Tuesday, 15 January 2013`. */
 function formatShareDate(value: string | null | undefined): string {
   if (!value) return "";
   // Some payloads carry 6 fractional digits; keep the 3 every engine parses.
   const date = new Date(value.replace(/(\.\d{3})\d+/, "$1"));
   if (Number.isNaN(date.getTime())) return value;
-  return `${String(date.getUTCDate()).padStart(2, "0")} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  return `${WEEKDAYS[date.getUTCDay()]}, ${String(date.getUTCDate()).padStart(2, "0")} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 /** `April 6, 1849` → `6 April 1849`; unknown formats are left alone. */
