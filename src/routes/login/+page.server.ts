@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { LOGIN_EMAIL } from '$app/env/private';
-import { auth } from '#lib/server/auth.ts';
+import { auth, sessionExpiresAt } from '#lib/server/auth.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -8,7 +8,8 @@ export const load: PageServerLoad = async (event) => {
 
 	try {
 		const { data } = await auth(event).getSession();
-		signedIn = Boolean(data?.session);
+		const session = data?.session;
+		signedIn = session ? sessionExpiresAt(session) > Date.now() : false;
 	} catch {
 		// Auth is unreachable; still show the form.
 	}

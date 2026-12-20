@@ -1,6 +1,10 @@
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { auth } from '#lib/server/auth.ts';
+import {
+	auth,
+	clearSessionCookies,
+	sessionExpiresAt
+} from '#lib/server/auth.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const isProtected = event.route.id?.startsWith('/(authed)') ?? false;
@@ -20,7 +24,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 				redirect(303, '/login');
 			}
 
-			event.locals.sessionExpiresAt = new Date(data.session.expiresAt).getTime();
+			const expiresAt = sessionExpiresAt(data.session);
+			if (Date.now() >= expiresAt) {
+				try {
+					await auth(event).signOut();
+				} catch {
+					// Local cookies still come off below.
+				}
+				clearSessionCookies(event.cookies);
+				redirect(303, '/login');
+			}
+
+			event.locals.sessionExpiresAt = expiresAt;
 		} catch (e) {
 			if (isHttpError(e) || isRedirect(e)) throw e;
 			error(503, 'Authentication unavailable');

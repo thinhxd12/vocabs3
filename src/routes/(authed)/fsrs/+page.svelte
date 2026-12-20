@@ -1,7 +1,7 @@
 <script lang="ts">
   import { invalidate, invalidateAll } from "$app/navigation";
   import { applyAction, enhance, type SubmitFunction } from "$app/forms";
-  import { onDestroy } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import Circle from "#lib/components/Circle.svelte";
   import Modal, {
   modalHeader,
@@ -144,24 +144,31 @@
     return form.error;
   }
 
+  function applyBatch() {
+    queue = data.words.slice(0, data.batchSize);
+    index = 0;
+    reviewProgress.total = queue.length;
+    reviewProgress.learned = 0;
+    batchId = uuidv7();
+    showTranslation = false;
+    translations = [];
+    translationError = "";
+    ratingError = "";
+  }
+
   async function getBatch() {
     if (batchBusy) return;
     batchBusy = true;
     try {
       await invalidateAll();
-      queue = data.words.slice(0, data.batchSize);
-      index = 0;
-      reviewProgress.total = queue.length;
-      reviewProgress.learned = 0;
-      batchId = uuidv7();
-      showTranslation = false;
-      translations = [];
-      translationError = "";
-      ratingError = "";
+      applyBatch();
     } finally {
       batchBusy = false;
     }
   }
+
+  // Entering /fsrs starts the batch the server load already fetched.
+  onMount(applyBatch);
 
   onDestroy(() => {
     if (cooldownTimer) clearTimeout(cooldownTimer);
