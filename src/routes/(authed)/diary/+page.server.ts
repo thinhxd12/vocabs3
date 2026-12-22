@@ -21,10 +21,12 @@ function isoDate(value: Date) {
 }
 
 export const load: PageServerLoad = async ({ url }) => {
+	// The server clock can lag the browser near midnight; the browser's day is
+	// authoritative (the save action trusts the posted `today` for the same reason).
 	const today = isoDate(new Date());
 	const requested = url.searchParams.get('date') ?? '';
 	const isDefault = !ISO_DATE.test(requested);
-	const date = isDefault || requested > today ? today : requested;
+	const date = isDefault ? today : requested;
 
 	const [datesRows, entryRows] = await Promise.all([
 		db.select({ date: diary.date }).from(diary).orderBy(diary.date),

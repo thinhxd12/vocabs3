@@ -90,12 +90,14 @@
     });
 
     let worker: Worker | null = null;
-    let fallback: ReturnType<typeof setInterval> | undefined;
+    let lastTick = 0;
 
     const tick = (timestamp: number) => {
+      lastTick = Date.now();
       syncPomodoro(timestamp);
       syncCountdown(timestamp);
     };
+    const syncNow = () => tick(Date.now());
 
     if (typeof Worker !== "undefined") {
       try {
@@ -106,11 +108,9 @@
         worker.onmessage = (event: MessageEvent<{ timestamp?: number }>) => {
           if (typeof event.data?.timestamp === "number") tick(event.data.timestamp);
         };
-        // If the worker cannot load, keep both timers alive on the main thread.
         worker.onerror = () => {
           worker?.terminate();
           worker = null;
-          fallback ??= setInterval(() => tick(Date.now()), 1000);
         };
         worker.postMessage({ action: "START" });
       } catch {
@@ -119,21 +119,33 @@
       }
     }
 
-    if (!worker) fallback = setInterval(() => tick(Date.now()), 1000);
+    // Edge sleeping tabs freeze a hidden tab and its worker; timers can also
+    // stall. Resync on wake and keep a main-thread watchdog for a dead worker.
+    const watchdog = setInterval(() => {
+      if (Date.now() - lastTick >= 1500) syncNow();
+    }, 1000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") syncNow();
+    };
+    addEventListener("pageshow", syncNow);
+    addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("resume", syncNow);
 
     return () => {
       // Signing out removes the heartbeat; neither timer may carry over.
       stopLogger();
       resetPomodoroSession();
       stopCountdown();
+      clearInterval(watchdog);
+      removeEventListener("pageshow", syncNow);
+      removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("resume", syncNow);
       if (worker) {
         worker.postMessage({ action: "STOP" });
         worker.terminate();
         worker = null;
-      }
-      if (fallback) {
-        clearInterval(fallback);
-        fallback = undefined;
       }
     };
   });
