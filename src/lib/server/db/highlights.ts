@@ -44,20 +44,20 @@ function toHighlight(row: HighlightRow): Highlight {
 
 export async function deleteHighlight(id: string): Promise<void> {
 	requireUuid(id);
-	// Land on the highlight just before the deleted one; the first remaining is the fallback when it was the oldest.
-	const previousRemainingId = sql<string | null>`coalesce(
-		(select ${highlights.id} from ${highlights} where ${highlights.id} < ${id} order by ${highlights.id} desc limit 1),
-		(select ${highlights.id} from ${highlights} order by ${highlights.id} asc limit 1)
+	// Land on the next highlight in reading order; fall back to the previous one when none follows.
+	const nextRemainingId = sql<string | null>`coalesce(
+		(select ${highlights.id} from ${highlights} where ${highlights.id} > ${id} order by ${highlights.id} asc limit 1),
+		(select ${highlights.id} from ${highlights} where ${highlights.id} < ${id} order by ${highlights.id} desc limit 1)
 	)`;
 	// neon-http has no interactive transaction; a batch runs both statements in one Neon transaction.
 	await db.batch([
 		db.delete(highlights).where(eq(highlights.id, id)),
 		db
 			.insert(dashboard)
-			.values({ user: USER, currentHighlightId: previousRemainingId })
+			.values({ user: USER, currentHighlightId: nextRemainingId })
 			.onConflictDoUpdate({
 				target: dashboard.user,
-				set: { currentHighlightId: previousRemainingId },
+				set: { currentHighlightId: nextRemainingId },
 				where: eq(dashboard.currentHighlightId, id)
 			})
 	]);

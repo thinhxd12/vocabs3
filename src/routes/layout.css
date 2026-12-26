@@ -20,8 +20,9 @@ body {
   box-sizing: border-box;
 }
 
-button:focus:not(:focus-visible) {
-  outline: none;
+button:focus,
+button:focus-visible {
+  outline: none !important;
 }
 
 .no-scrollbar {

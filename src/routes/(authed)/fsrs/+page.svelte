@@ -361,6 +361,20 @@
       return;
     }
 
+    if (event.key.toLowerCase() === "b") {
+      if (batchBusy || ratingLocked || ratingPending) return;
+      event.preventDefault();
+      getBatch();
+      return;
+    }
+
+    if (event.key.toLowerCase() === "n") {
+      if (showAdd) return;
+      event.preventDefault();
+      openAddModal();
+      return;
+    }
+
     if (!["1", "2", "3", "4"].includes(event.key) || !current || ratingLocked || ratingPending)
       return;
     event.preventDefault();
@@ -448,7 +462,7 @@
       >
         <button
           type="button"
-          class={chip}
+          class="{chip} sm:hidden"
           disabled={ratingLocked || ratingPending || batchBusy}
           aria-label="Get words batch"
           onclick={(event) => {
@@ -464,7 +478,8 @@
         </button>
         <button
           type="button"
-          class={chip}
+          class="{chip} sm:hidden"
+          aria-label="Add word"
           aria-haspopup="dialog"
           onclick={(event) => {
             event.currentTarget.blur();
@@ -482,7 +497,7 @@
           <button
             type="button"
             aria-label="Toggle translation"
-            class={chip}
+            class="{chip} sm:hidden"
             onclick={(event) => {
               event.currentTarget.blur();
               toggleTranslation();
@@ -493,7 +508,7 @@
           <button
             type="button"
             aria-label="Pronounce word"
-            class={chip}
+            class="{chip} sm:hidden"
             onclick={(event) => {
               event.currentTarget.blur();
               speakWord();

@@ -107,6 +107,7 @@
   let likePending: { id: string; like: number; liked: boolean } | null = null;
   let notePending: { id: string; previous: string } | null = null;
   let deleteId: string | null = null;
+  let deleteCurrent = false;
 
   let flipTimeout: ReturnType<typeof setTimeout> | undefined;
   let flagTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -246,6 +247,7 @@
     if (!highlight) return;
     clearTimeout(repaginateTimer);
     repaginateTimer = setTimeout(() => {
+      if (!highlight) return;
       setBookContent(highlight.content);
       currentPage = 0;
     }, 150);
@@ -517,17 +519,26 @@
 
   const deleteDone = afterSuccess(
     () => {
-      deleting = false;
       if (deleteId) clearNoteDraft(deleteId);
       deleteId = null;
       entryDelete = null;
       showDelete = false;
-      animated = null;
+      if (!deleteCurrent) animated = null;
     },
     () => {
       deleting = false;
+      deleteCurrent = false;
+      keyPressed = false;
     },
-    applyCurrent,
+    () => {
+      deleting = false;
+      if (!deleteCurrent) {
+        applyCurrent();
+        return;
+      }
+      deleteCurrent = false;
+      closeBook(data.current);
+    },
   );
 
   // === Book motion =======================================================
@@ -542,7 +553,10 @@
     }
   }
 
-  function closeBook(next: Highlight) {
+  function closeBook(next: Highlight | null) {
+    clearTimeout(flipTimeout);
+    clearTimeout(flagTimeout);
+    clearTimeout(resetTimeout);
     keyPressed = true;
     tweenRibbon.target = 21;
 
@@ -565,7 +579,8 @@
 
       resetTimeout = setTimeout(
         () => {
-          applyHighlight(next);
+          if (next) applyHighlight(next);
+          else applyCurrent();
           keyPressed = false;
         },
         flipPages.length * 150 + 300,
@@ -575,7 +590,8 @@
       flipCover = false;
 
       flipTimeout = setTimeout(() => {
-        applyHighlight(next);
+        if (next) applyHighlight(next);
+        else applyCurrent();
         keyPressed = false;
       }, 300);
     }
@@ -694,9 +710,12 @@
   }
 
   function deleteHighlight() {
+    if (deleting) return;
     const target = entryDelete ?? highlight;
     if (!target) return;
     deleteId = target.id;
+    deleteCurrent = target.id === data.current?.id;
+    if (deleteCurrent) keyPressed = true;
     deleting = true;
     submitWith(getForm("delete"), { id: target.id });
   }
