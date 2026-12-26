@@ -17,6 +17,26 @@
   /** A crossfade, unless the reader asked for less motion. */
   const fadeMs = $derived(prefersReducedMotion.current ? 0 : 420);
 
+  // Both images fill the same box so the low-res placeholder matches the painting's size.
+  const paintingFrame = "absolute inset-0 size-full object-contain";
+  const paintingFilter =
+    "filter: drop-shadow(0 35px 45px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.45))";
+
+  // The small conversion shows first and the big main image swaps in when it lands.
+  let loadedMain = $state("");
+  const mainReady = $derived(loadedMain === art.image.mainImage);
+
+  function mainImage(node: HTMLImageElement) {
+    const markLoaded = () => {
+      if (node.complete && node.naturalWidth > 0) {
+        loadedMain = node.getAttribute("src") ?? "";
+      }
+    };
+    markLoaded();
+    node.addEventListener("load", markLoaded);
+    return () => node.removeEventListener("load", markLoaded);
+  }
+
   // Client-only: module state is shared in SSR and must not be reset per request.
   onMount(showArt);
 
@@ -72,18 +92,30 @@
 
     {#key art.image.mainImage}
       <div
-        class="absolute inset-0 z-10 flex items-center justify-center px-[16px] pt-[56px] pb-[32px] sm:px-[32px] sm:pt-[80px] lg:px-[64px] lg:py-[80px]"
+        class="absolute inset-0 z-10 px-[16px] pt-[56px] pb-[32px] sm:px-[32px] sm:pt-[80px] lg:px-[64px] lg:py-[80px]"
         transition:fade={{ duration: fadeMs }}
       >
-        <img
-          src={art.image.mainImage}
-          srcset={art.image.mainImageSrcSet}
-          sizes="(min-width: 1024px) calc(100vw - 360px), 100vw"
-          alt={art.image.title}
-          fetchpriority="high"
-          decoding="async"
-          class="max-h-full max-w-full object-contain shadow-[0_35px_90px_-25px_rgba(0,0,0,0.95)] ring-1 ring-white/15"
-        />
+        <div class="relative h-full w-full">
+          <img
+            src={art.image.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            class={paintingFrame}
+            style="{paintingFilter}; opacity: {mainReady ? 0 : 1};"
+          />
+          <img
+            {@attach mainImage}
+            src={art.image.mainImage}
+            srcset={art.image.mainImageSrcSet}
+            sizes="(min-width: 1024px) calc(100vw - 360px), 100vw"
+            alt={art.image.title}
+            fetchpriority="high"
+            decoding="async"
+            class={paintingFrame}
+            style="{paintingFilter}; opacity: {mainReady ? 1 : 0};"
+          />
+        </div>
       </div>
     {/key}
 
@@ -180,17 +212,6 @@
         Painting and notes from DailyArt Magazine.
       </p>
     </div>
-
-    <footer
-      class="hidden shrink-0 items-center justify-between border-t border-white/10 p-[12px] text-[11px] text-slate-500 lg:flex"
-    >
-      <span>DailyArt Magazine</span>
-      <span class="flex items-center gap-[6px]">
-        <kbd class={KBD}>←</kbd>
-        <kbd class={KBD}>→</kbd>
-        <span class="ml-[4px]">browse</span>
-      </span>
-    </footer>
   </aside>
 </div>
 
